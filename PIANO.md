@@ -9,7 +9,8 @@ Pezzo 5 (Diario) ✓
 Pezzo 6 (Statistiche) ✓
 Pezzo 7 (Guida) ✓
 Pezzo 8 (Backup) ✓
-Pezzo 9 (Test) ✓ — 114 unitari, 11 Playwright (iPhone+PC, offline, backup), Lighthouse 99-100 su 7 schermate, 88 screenshot. Prossimo: Pubblicazione.
+Pezzo 9 (Test) ✓ — 114 unitari, 11 Playwright (iPhone+PC, offline, backup), Lighthouse 99-100 su 7 schermate, 88 screenshot. Fatto.
+Pezzo 10 (Pubblicazione) ✓ — https://breezy83trading.github.io/nsp-trader/ (repo breezy83trading/nsp-trader, pubblica a ogni push su main dopo i test). Lighthouse online 98-100.
 
 ## Scelte tecniche
 | Cosa | Scelta | Perché |
