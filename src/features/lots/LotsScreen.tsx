@@ -187,7 +187,7 @@ function Result({ r, market, tf }: { r: LotResult; market: Market; tf: Trade['ti
         {r.tooWide && <p class="muted" style="margin-top:8px">{t('lots.belowMinNote', { lots: fmtLots(r.shownLots) })}</p>}
       </Card>
 
-      {r.warnings.map((w) => (
+      {r.warnings.filter((w) => w.key !== 'warn.noSplit').map((w) => (
         <Banner tone={w.level}>{t(w.key, fmtW(w.params))}</Banner>
       ))}
 
@@ -204,27 +204,44 @@ function Result({ r, market, tf }: { r: LotResult; market: Market; tf: Trade['ti
             </span>
           </div>
         )}
+        {!r.canSplit && (
+          <div style="margin-bottom:4px">
+            <Banner tone="yellow">{t('warn.noSplit', { lots: fmtLots(r.lots) })}</Banner>
+          </div>
+        )}
         {r.tps.map((x) => (
           <div class="list-row">
             <span class="tp-badge">TP{x.r}</span>
             <span class="grow">
               <span class="num" style="font-weight:600">{fmtPrice(x.price)}</span>
               <br />
-              <span class="muted">{t('lots.closeShare', { pct: fmtPct(x.closeShare * 100), r: x.r })}</span>
+              <span class="muted">
+                {x.closeLots !== null && x.closeShare !== null
+                  ? t('lots.closeLots', { lots: fmtLots(x.closeLots), pct: fmtPct(x.closeShare * 100, 0), r: x.r })
+                  : t('lots.allAt', { lots: fmtLots(r.lots), r: x.r })}
+              </span>
             </span>
             <span class="num" style="text-align:right">
-              <strong class="pos">+{fmtEur(x.partialEur)}</strong>
-              <br />
-              <span class="muted">{t('lots.ifAll', { v: fmtEur(x.fullEur) })}</span>
+              {x.partialEur !== null ? (
+                <>
+                  <strong class="pos">+{fmtEur(x.partialEur)}</strong>
+                  <br />
+                  <span class="muted">{t('lots.ifAll', { v: fmtEur(x.fullEur) })}</span>
+                </>
+              ) : (
+                <strong class="pos">+{fmtEur(x.fullEur)}</strong>
+              )}
             </span>
           </div>
         ))}
-        <p class="muted" style="margin-top:8px">
-          {t('lots.planTotal', {
-            v: fmtEur(r.tps.reduce((a, x) => a + x.partialEur, 0)),
-            r: fmtNum(r.tps.reduce((a, x) => a + x.closeShare * x.r, 0), 1, 2),
-          })}
-        </p>
+        {r.canSplit && (
+          <p class="muted" style="margin-top:8px">
+            {t('lots.planTotal', {
+              v: fmtEur(r.tps.reduce((a, x) => a + (x.partialEur ?? 0), 0)),
+              r: fmtNum(r.tps.reduce((a, x) => a + (x.closeShare ?? 0) * x.r, 0), 1, 2),
+            })}
+          </p>
+        )}
       </Card>}
 
       <Button variant="gold" block onClick={() => setShowCalc(!showCalc)} aria-expanded={showCalc}>

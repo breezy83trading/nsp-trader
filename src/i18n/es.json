@@ -189,9 +189,8 @@
   "lots.belowMinNote": "El riesgo mostrado es el del lote mínimo ({lots}).",
   "lots.targets": "Objetivos",
   "lots.yourTp": "Tu TP",
-  "lots.closeShare": "Cierra el {pct} en {r}R",
   "lots.ifAll": "todo: {v}",
-  "lots.planTotal": "Si llegas a TP3 con cierres 20/30/50: {v} ({r}R).",
+  "lots.planTotal": "Si llegas a TP3 con estos cierres: {v} ({r}R).",
   "lots.showCalc": "Ver cálculo",
   "lots.hideCalc": "Ocultar cálculo",
   "lots.saveJournal": "Guardar en el diario",
@@ -437,8 +436,8 @@
   "guide.step.entrySell": "Entras al cierre de la vela de la señal. El precio de entrada va a la calculadora de Lotes.",
   "guide.step.stop": "El stop va debajo del barrido: si el precio vuelve allí, la idea era errónea. La distancia entrada-stop es 1R, lo que arriesgas.",
   "guide.step.stopSell": "El stop va encima del barrido: si el precio vuelve allí, la idea era errónea. La distancia entrada-stop es 1R, lo que arriesgas.",
-  "guide.step.tp": "Los objetivos están en 1R, 2R y 3R. En cada uno cierras una parte: 20 %, 30 % y 50 %. En este ejemplo el precio los alcanza todos, pero no siempre ocurre.",
-  "guide.step.tpSell": "Los objetivos están en 1R, 2R y 3R. En cada uno cierras una parte: 20 %, 30 % y 50 %. En este ejemplo el precio los alcanza todos, pero no siempre ocurre.",
+  "guide.step.tp": "Los objetivos están en 1R, 2R y 3R. En cada uno cierras una parte (20 %, 30 % y 50 %) si los lotes lo permiten, desde 0,05; con 0,01 elige un solo TP. En este ejemplo el precio los alcanza todos, pero no siempre ocurre.",
+  "guide.step.tpSell": "Los objetivos están en 1R, 2R y 3R. En cada uno cierras una parte (20 %, 30 % y 50 %) si los lotes lo permiten, desde 0,05; con 0,01 elige un solo TP. En este ejemplo el precio los alcanza todos, pero no siempre ocurre.",
   "backup.title": "Copia de seguridad",
   "backup.export": "Exportar copia completa",
   "backup.csv": "Exportar operaciones en CSV (Excel)",
@@ -498,5 +497,10 @@
   "block.closedTitle": "Mercado cerrado",
   "news.1.0.1.1": "Checklist: el anillo sigue visible arriba al desplazarte; tócalo para volver arriba",
   "news.1.0.1.2": "En fin de semana (viernes 23:00 → domingo 23:00, hora de Roma) el horario dice NO: mercado cerrado",
-  "news.1.0.1.3": "Textos corregidos en singular y plural (\"faltan 4\")"
+  "news.1.0.1.3": "Textos corregidos en singular y plural (\"faltan 4\")",
+  "warn.noSplit": "Con {lots} lotes no puedes cerrar por partes: elige un TP",
+  "lots.closeLots": "Cierra {lots} lotes ({pct}) en {r}R",
+  "lots.allAt": "Todos los {lots} lotes en {r}R",
+  "news.1.0.2.1": "Lotes: con 0,01 lotes no hay cierres parciales, ves la ganancia entera de cada TP",
+  "news.1.0.2.2": "Los cierres parciales aparecen solo cuando los lotes se pueden dividir (desde 0,05), con los lotes a cerrar en cada TP"
 }

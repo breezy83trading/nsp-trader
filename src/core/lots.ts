@@ -1,5 +1,5 @@
 import type { Direction, Market } from './types';
-import { floorToStep, round, toEur } from './money';
+import { floorToStep, round, stepDecimals, toEur } from './money';
 import { validatePrices, type Issue } from './validate';
 
 export interface LotInput {
@@ -19,10 +19,12 @@ export interface TpLevel {
   price: number;
   /** guadagno € dell'intera posizione se tutto chiudesse qui */
   fullEur: number;
-  /** quota da chiudere a questo livello (0.2 / 0.3 / 0.5) */
-  closeShare: number;
-  /** € incassati chiudendo la quota a questo livello */
-  partialEur: number;
+  /** lotti da chiudere a questo livello; null se i lotti non si possono dividere */
+  closeLots: number | null;
+  /** quota reale chiusa a questo livello (circa 0.2 / 0.3 / 0.5); null se non si divide */
+  closeShare: number | null;
+  /** € incassati chiudendo la quota a questo livello; null se non si divide */
+  partialEur: number | null;
 }
 
 export interface Warning {
@@ -46,6 +48,8 @@ export interface LotResult {
   actualRiskEur: number;
   actualRiskPct: number;
   tps: TpLevel[];
+  /** true se i lotti si possono dividere in 3 chiusure parziali */
+  canSplit: boolean;
   /** R:R del TP scritto dall'utente */
   rr: number | null;
   tpEur: number | null;
@@ -55,6 +59,23 @@ export interface LotResult {
 export type LotOutcome = LotResult | { ok: false; issues: Issue[] };
 
 export const TP_SHARES: [number, number, number] = [0.2, 0.3, 0.5];
+
+/**
+ * Divide i lotti in 3 chiusure (circa 20/30/50 %) usando solo multipli del passo del broker.
+ * Le prime due si arrotondano per difetto, il resto va all'ultimo TP.
+ * Se anche una sola parte sarebbe sotto il lotto minimo → null (non si può chiudere a parti).
+ * Esempio con passo 0,01: 0,05 → 0,01 / 0,01 / 0,03; 0,04 → null.
+ */
+export function splitLots(lots: number, minLot: number, lotStep: number): [number, number, number] | null {
+  if (!(lots > 0) || !(lotStep > 0)) return null;
+  const units = Math.round(lots / lotStep);
+  const u1 = Math.floor(units * TP_SHARES[0] + 1e-9);
+  const u2 = Math.floor(units * TP_SHARES[1] + 1e-9);
+  const u3 = units - u1 - u2;
+  const dec = stepDecimals(lotStep);
+  const parts = [u1, u2, u3].map((u) => round(u * lotStep, dec)) as [number, number, number];
+  return parts.every((x) => x >= minLot - 1e-9) ? parts : null;
+}
 
 export function calcLots(i: LotInput): LotOutcome {
   const issues = validatePrices(i.direction, i.entry, i.stop, i.tp);
@@ -80,14 +101,17 @@ export function calcLots(i: LotInput): LotOutcome {
   const actualRiskEur = shownLots * lossPerLotEur;
   const actualRiskPct = (actualRiskEur / i.balance) * 100;
 
+  const parts = tooWide ? null : splitLots(lots, m.minLot, m.lotStep);
   const tps: TpLevel[] = ([1, 2, 3] as const).map((r, idx) => {
     const fullEur = shownLots * lossPerLotEur * r;
+    const closeLots = parts ? parts[idx] : null;
     return {
       r,
       price: round(entry + sign * distance * r, 10),
       fullEur,
-      closeShare: TP_SHARES[idx],
-      partialEur: fullEur * TP_SHARES[idx],
+      closeLots,
+      closeShare: closeLots === null ? null : closeLots / lots,
+      partialEur: closeLots === null ? null : closeLots * lossPerLotEur * r,
     };
   });
 
@@ -112,6 +136,9 @@ export function calcLots(i: LotInput): LotOutcome {
   if (shownLots > i.maxLots + 1e-9) {
     warnings.push({ level: 'red', key: 'warn.overMaxLots', params: { max: i.maxLots } });
   }
+  if (!tooWide && !parts) {
+    warnings.push({ level: 'yellow', key: 'warn.noSplit', params: { lots } });
+  }
   if (rr !== null && rr < 1.5) {
     warnings.push({ level: 'yellow', key: 'warn.lowRR', params: { rr: round(rr, 2) } });
   }
@@ -129,6 +156,7 @@ export function calcLots(i: LotInput): LotOutcome {
     actualRiskEur,
     actualRiskPct,
     tps,
+    canSplit: parts !== null,
     rr,
     tpEur,
     warnings,

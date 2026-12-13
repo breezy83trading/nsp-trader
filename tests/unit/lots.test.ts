@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calcLots, type LotInput, type LotResult } from '../../src/core/lots';
+import { calcLots, splitLots, type LotInput, type LotResult } from '../../src/core/lots';
 import { DEFAULT_MARKETS } from '../../src/core/markets';
 import { floorToStep, round } from '../../src/core/money';
 import type { Market } from '../../src/core/types';
@@ -71,11 +71,39 @@ describe('calcolo lotti — altri casi', () => {
     expect(r.tps.map((t) => t.price)).toEqual([3689, 3673, 3657]);
   });
 
-  it('TP 1R/2R/3R e chiusure 20/30/50 %', () => {
+  it('TP 1R/2R/3R', () => {
     const r = ok({ ...base, balance: 10000, stop: 3711 });
     expect(r.tps.map((t) => t.price)).toEqual([3731, 3741, 3751]);
-    expect(r.tps.map((t) => t.closeShare)).toEqual([0.2, 0.3, 0.5]);
     expect(round(r.tps[0].fullEur, 2)).toBe(round(r.actualRiskEur, 2));
+  });
+
+  it('chiusure parziali solo se i lotti si dividono', () => {
+    expect(splitLots(0.01, 0.01, 0.01)).toBeNull();
+    expect(splitLots(0.04, 0.01, 0.01)).toBeNull();
+    expect(splitLots(0.05, 0.01, 0.01)).toEqual([0.01, 0.01, 0.03]);
+    expect(splitLots(0.1, 0.01, 0.01)).toEqual([0.02, 0.03, 0.05]);
+    expect(splitLots(0.15, 0.01, 0.01)).toEqual([0.03, 0.04, 0.08]);
+    expect(splitLots(1, 0.1, 0.1)).toEqual([0.2, 0.3, 0.5]);
+    expect(splitLots(0.4, 0.1, 0.1)).toBeNull();
+  });
+
+  it('0,01 lotti: guadagno intero per ogni TP e avviso', () => {
+    const r = ok({ ...base, stop: 3711 }); // saldo 995, 1,5 % → 0,01
+    expect(r.lots).toBe(0.01);
+    expect(r.canSplit).toBe(false);
+    expect(r.tps.every((t) => t.closeLots === null && t.partialEur === null)).toBe(true);
+    expect(r.tps.map((t) => round(t.fullEur, 2))).toEqual([9.52, 19.05, 28.57]);
+    expect(r.warnings.some((w) => w.key === 'warn.noSplit')).toBe(true);
+  });
+
+  it('0,10 lotti: chiusure 0,02 / 0,03 / 0,05', () => {
+    const r = ok({ ...base, balance: 6500, stop: 3711 });
+    expect(r.lots).toBe(0.1);
+    expect(r.canSplit).toBe(true);
+    expect(r.tps.map((t) => t.closeLots)).toEqual([0.02, 0.03, 0.05]);
+    expect(r.tps.map((t) => round(t.closeShare!, 2))).toEqual([0.2, 0.3, 0.5]);
+    expect(round(r.tps[0].partialEur!, 2)).toBe(round(0.02 * r.lossPerLotEur, 2));
+    expect(r.warnings.some((w) => w.key === 'warn.noSplit')).toBe(false);
   });
 
   it('stop dalla parte sbagliata → errore', () => {

@@ -5,7 +5,8 @@ import { APP_VERSION } from '../../core/defaults';
 
 /** Pagina "Novità". Ogni versione: titolo + punti nei file di traduzione (news.<versione>.<n>). */
 const RELEASES: { version: string; date: string; items: number }[] = [
-  { version: APP_VERSION, date: '2026-12', items: 3 },
+  { version: APP_VERSION, date: '2026-12', items: 2 },
+  { version: '1.0.1', date: '2026-12', items: 3 },
   { version: '1.0.0', date: '2026-12', items: 4 },
 ];
 
