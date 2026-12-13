@@ -1,0 +1,50 @@
+import { chromium } from '@playwright/test';
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'it-IT', deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
+const ok = (c, m) => console.log((c ? 'OK   ' : 'FAIL ') + m);
+const has = async (txt) => (await p.getByText(txt).count()) > 0;
+const nb = (s) => s.replace(/ | /g, ' ');
+await p.goto('http://localhost:5173/');
+for (const n of ['Avanti', 'Avanti', 'Inizia']) await p.getByRole('button', { name: n }).click();
+await p.goto('http://localhost:5173/#/lots');
+await p.screenshot({ path: 'screenshots/iphone-it-09-lots-empty.png' });
+await p.getByLabel('Entrata').fill('3721'); await p.getByLabel('Stop loss').fill('3705');
+await p.waitForTimeout(700);
+const body = nb(await p.locator('main').innerText());
+ok(body.includes('Stop troppo largo: anche 0,01 rischia 15,24 € (1,53%)'), 'esempio ORO → avviso "anche 0,01 rischia 15,24 € (1,53%)"');
+ok(body.includes('0,00'), 'lotti consigliati 0,00');
+ok(body.includes('Con questo stop non puoi entrare'), 'niente "Salva" se sotto il lotto minimo');
+await p.screenshot({ path: 'screenshots/iphone-it-10-lots-example.png' });
+await p.getByRole('button', { name: 'Mostra calcolo' }).click();
+const calc = nb(await p.locator('ol.calc').innerText());
+for (const s of ['|3.721 − 3.705| = 16', '995,00 € × 1,5% = 14,93 €', '1.600,00 $', '1.523,81 €', '0,0098']) ok(calc.includes(s), 'calcolo contiene ' + s);
+await p.locator('ol.calc').scrollIntoViewIfNeeded();
+await p.screenshot({ path: 'screenshots/iphone-it-11-lots-calc.png' });
+// stop sbagliato
+await p.getByLabel('Stop loss').fill('3730');
+ok(await has("Lo stop di un BUY deve essere sotto l'entrata"), 'BUY con stop sopra → errore rosso');
+// caso valido: stop 3711 → 0,0156 → 0,01
+await p.getByLabel('Stop loss').fill('3711'); await p.getByLabel('Take profit').fill('3726');
+await p.waitForTimeout(700);
+const b2 = nb(await p.locator('main').innerText());
+ok(b2.includes('0,01') && b2.includes('Rapporto rischio/rendimento basso'), 'stop 3711 → 0,01 lotti, R:R 0,5 → avviso giallo');
+ok(b2.includes('3.731') && b2.includes('3.741') && b2.includes('3.751'), 'TP1/2/3 = 3.731 / 3.741 / 3.751');
+await p.screenshot({ path: 'screenshots/iphone-it-12-lots-ok.png', fullPage: false });
+await p.getByRole('button', { name: 'Salva nel diario' }).evaluate((e) => e.scrollIntoView({ block: 'center' }));
+await p.getByRole('button', { name: 'Salva nel diario' }).click();
+ok(await p.getByText('Trade aperto salvato nel diario').waitFor({ timeout: 3000 }).then(() => true, () => false), 'salvato nel diario (messaggio)');
+const n = await p.evaluate(() => new Promise((res) => { const r = indexedDB.open('nsp-trader'); r.onsuccess = () => { const q = r.result.transaction('trades').objectStore('trades').getAll(); q.onsuccess = () => res(q.result); }; }));
+ok(n.length === 1 && n[0].lots === 0.01 && n[0].rulesRespected === false && n[0].status === 'open', 'trade in IndexedDB: 0,01 lotti, aperto, regole NON rispettate (no checklist)');
+ok(await p.getByText('Chiudi il trade').waitFor({ timeout: 3000 }).then(() => true, () => false), 'dopo il salvataggio si apre il trade nel Diario');
+await p.goto('http://localhost:5173/#/lots');
+// SELL
+await p.getByRole('button', { name: 'SELL' }).click();
+await p.getByLabel('Entrata').fill('3705'); await p.getByLabel('Stop loss').fill('3700');
+ok(await has("Lo stop di un SELL deve essere sopra l'entrata"), 'SELL con stop sotto → errore');
+// spagnolo: niente tagliato
+await p.goto('http://localhost:5173/#/settings'); await p.getByRole('button', { name: 'Español' }).click();
+await p.goto('http://localhost:5173/#/lots'); await p.getByLabel('Entrada').fill('3721'); await p.getByLabel('Stop loss').fill('3711');
+await p.waitForTimeout(600); await p.screenshot({ path: 'screenshots/iphone-es-12-lots-ok.png' });
+console.log(errs.length ? 'ERRORI: ' + errs.join('; ') : 'nessun errore JS/console');
+await b.close();

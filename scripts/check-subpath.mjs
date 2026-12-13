@@ -1,0 +1,22 @@
+// Prova la build con il percorso di GitHub Pages (/nsp-trader/): icone, service worker, offline.
+import { chromium } from '@playwright/test';
+const U = process.argv[2] ?? 'http://localhost:4180/nsp-trader/';
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'it-IT' });
+const p = await ctx.newPage();
+const errs = []; const bad = [];
+p.on('pageerror', (e) => errs.push(e.message));
+p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
+p.on('response', (r) => r.status() >= 400 && bad.push(r.status() + ' ' + r.url()));
+await p.goto(U);
+for (const x of ['Avanti', 'Avanti', 'Inizia']) await p.getByRole('button', { name: x }).click();
+await p.getByText("Pronta: l'app ora funziona anche senza internet").waitFor({ timeout: 15000 });
+const scope = await p.evaluate(async () => (await navigator.serviceWorker.ready).scope);
+await ctx.setOffline(true);
+await p.reload();
+await p.locator('.topbar h1').waitFor();
+console.log('scope SW:', scope);
+console.log('offline dopo ricarica:', await p.locator('.topbar h1').textContent());
+console.log(bad.length ? 'RISPOSTE KO:\n' + bad.join('\n') : 'tutti i file trovati');
+console.log(errs.filter((e) => !/ERR_INTERNET_DISCONNECTED/.test(e)).length ? 'ERRORI: ' + errs.join(' | ') : 'nessun errore');
+await b.close();
