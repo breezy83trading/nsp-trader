@@ -1,5 +1,5 @@
 import { signal } from '@preact/signals';
-import { useEffect, useId, useState } from 'preact/hooks';
+import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { Calculator, Check, CircleCheckBig, CircleX, Clock, OctagonAlert, RotateCcw, ShieldCheck, X } from 'lucide-preact';
 import { t } from '../../i18n';
 import { Banner, Button, Card, Ring, Segmented } from '../../ui/components';
@@ -9,7 +9,7 @@ import { settings, trades, visibleMarkets } from '../../state/store';
 import { dayStatus, forbiddenWindowNow } from '../../core/rules';
 import { higherTimeframe, TIMEFRAMES } from '../../core/timeframes';
 import { isValidForceReason, questionsOf, verdict, type Answer } from '../../core/checklist';
-import { romeParts } from '../../core/time';
+import { isMarketClosed, romeParts } from '../../core/time';
 import type { Direction, Timeframe } from '../../core/types';
 import { lotsDraft, emptyDraft } from '../lots/draft';
 
@@ -23,6 +23,9 @@ interface ChecklistState {
 /** Resta in memoria se cambi scheda; si azzera con "Ricomincia" o dopo "Calcola lotti". */
 const state = signal<ChecklistState>({ marketId: null, timeframe: null, direction: 'BUY', answers: [] });
 const patch = (p: Partial<ChecklistState>) => (state.value = { ...state.value, ...p });
+
+/** Punteggio per l'anello piccolo nella barra in alto: compare quando l'anello grande esce dallo schermo. */
+export const miniScore = signal<{ done: number; total: number } | null>(null);
 
 /** Ora attuale aggiornata ogni 30 secondi, per la risposta automatica sull'orario. */
 function useNow() {
@@ -53,7 +56,22 @@ export function ChecklistScreen() {
 
   const forbidden = forbiddenWindowNow(now, s.rules);
   const day = dayStatus(trades.value, s.rules, s.balance, now);
-  const v = verdict(answers, { forbidden, day });
+  const closed = isMarketClosed(now);
+  const v = verdict(answers, { forbidden, closed, day });
+  const ringRef = useRef<HTMLDivElement>(null);
+  const [ringOut, setRingOut] = useState(false);
+  useEffect(() => {
+    const el = ringRef.current;
+    if (!el || !('IntersectionObserver' in window)) return;
+    // la barra in alto copre circa 80px: l'anello conta come "fuori" quando ci finisce sotto
+    const io = new IntersectionObserver(([e]) => setRingOut(!e.isIntersecting), { rootMargin: '-80px 0px 0px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  useEffect(() => {
+    miniScore.value = ringOut ? { done: v.done, total: v.total } : null;
+  }, [ringOut, v.done, v.total]);
+  useEffect(() => () => void (miniScore.value = null), []);
   const p = romeParts(now);
   const hhmm = `${String(p.hh).padStart(2, '0')}:${String(p.mm).padStart(2, '0')}`;
 
@@ -88,6 +106,7 @@ export function ChecklistScreen() {
               {market?.name} · {tf} · <span style={`color:${st.direction === 'BUY' ? 'var(--green)' : 'var(--pink)'}`}>{st.direction}</span>
             </p>
           </div>
+          <div ref={ringRef}>
           <Ring
             value={v.done}
             total={v.total}
@@ -95,6 +114,7 @@ export function ChecklistScreen() {
             ariaLabel={t('checklist.scoreAria', { done: v.done, total: v.total })}
             label={<strong class="num" style="font-size:15px">{v.done}/{v.total}</strong>}
           />
+          </div>
         </div>
         <div class="stack">
           <div class="hscroll" role="group" aria-label={t('common.market')}>
@@ -145,8 +165,8 @@ export function ChecklistScreen() {
           })}
           <AutoRow
             text={t('checklist.q5')}
-            ok={!forbidden}
-            detail={forbidden ? t('checklist.timeNo', { time: hhmm, start: forbidden.start, end: forbidden.end }) : t('checklist.timeYes', { time: hhmm })}
+            ok={!forbidden && !closed}
+            detail={closed ? t('checklist.timeClosed', { time: hhmm }) : forbidden ? t('checklist.timeNo', { time: hhmm, start: forbidden.start, end: forbidden.end }) : t('checklist.timeYes', { time: hhmm })}
           />
           <AutoRow
             text={t('checklist.q6')}
@@ -225,15 +245,18 @@ function VerdictCard(props: {
 
   // bloccato: regole del giorno o orario
   const valid = isValidForceReason(reason);
+  // weekend: il mercato è chiuso, non c'è niente da forzare
+  const closed = v.reasons.some((r) => r.key === 'block.marketClosed');
   return (
     <section class="verdict blocked" aria-live="polite">
       <OctagonAlert size={40} aria-hidden="true" />
-      <h2>{t('block.title')}</h2>
+      <h2>{t(closed ? 'block.closedTitle' : 'block.title')}</h2>
       <ul class="reasons">
         {v.reasons.map((r) => (
           <li>{t(r.key, r.params)}</li>
         ))}
       </ul>
+      {!closed && (
       <details class="force">
         <summary>{t('checklist.forceOpen')}</summary>
         <div class="stack" style="margin-top:12px">
@@ -263,10 +286,13 @@ function VerdictCard(props: {
           </Button>
         </div>
       </details>
-      <p class="row muted" style="gap:6px;justify-content:center">
-        <ShieldCheck size={16} aria-hidden="true" />
-        {t('checklist.blockAdvice')}
-      </p>
+      )}
+      {!closed && (
+        <p class="row muted" style="gap:6px;justify-content:center">
+          <ShieldCheck size={16} aria-hidden="true" />
+          {t('checklist.blockAdvice')}
+        </p>
+      )}
     </section>
   );
 }

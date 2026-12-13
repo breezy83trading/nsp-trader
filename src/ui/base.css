@@ -344,3 +344,7 @@ body:has(.fab) .main { padding-bottom: calc(var(--nav-h) + var(--safe-b) + 96px)
   max-width: 560px; margin: 0 auto; padding: var(--s-3) var(--s-3) var(--s-3) var(--s-4); background: var(--card); border: 1px solid var(--green); border-radius: var(--r-lg);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); animation: enter var(--dur) var(--ease) both; }
 .update-bar .grow { flex: 1; font-weight: 500; }
+
+/* Anello piccolo nella barra in alto (Checklist scorsa in giù) */
+.mini-ring { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; background: none; border: 0; cursor: pointer;
+  animation: enter var(--dur) var(--ease) both; }

@@ -30,7 +30,9 @@ export type Params = Record<string, string | number>;
 
 /** Traduce una chiave. Se manca nella lingua scelta usa l'italiano, poi la chiave stessa. */
 export function t(key: string, params?: Params): string {
-  const s = DICTS[lang.value][key] ?? DICTS.it[key] ?? key;
+  // singolare: se c'è "chiave.one" e n vale 1, si usa quella
+  const k = params?.n === 1 && (DICTS[lang.value][key + '.one'] ?? DICTS.it[key + '.one']) ? key + '.one' : key;
+  const s = DICTS[lang.value][k] ?? DICTS.it[k] ?? key;
   if (!params) return s;
   return s.replace(/\{(\w+)\}/g, (_, k) => (k in params ? String(params[k]) : `{${k}}`));
 }

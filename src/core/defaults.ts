@@ -1,6 +1,6 @@
 import type { Lang, Rules, Settings } from './types';
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.0.1';
 
 export const DEFAULT_RULES: Rules = {
   maxTradesPerDay: 3,

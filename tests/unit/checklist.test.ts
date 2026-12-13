@@ -43,3 +43,20 @@ describe('checklist', () => {
     expect(isValidForceReason('setup perfetto su 4H')).toBe(true);
   });
 });
+
+import { isMarketClosed } from '../../src/core/time';
+describe('mercato chiuso nel weekend (ora di Roma)', () => {
+  it('venerdì 23:00 → domenica 23:00', () => {
+    expect(isMarketClosed(new Date('2026-12-18T21:59:00Z'))).toBe(false); // ven 22:59
+    expect(isMarketClosed(new Date('2026-12-18T22:00:00Z'))).toBe(true); // ven 23:00
+    expect(isMarketClosed(new Date('2026-12-19T12:00:00Z'))).toBe(true); // sab
+    expect(isMarketClosed(new Date('2026-12-20T21:59:00Z'))).toBe(true); // dom 22:59
+    expect(isMarketClosed(new Date('2026-12-20T22:00:00Z'))).toBe(false); // dom 23:00
+    expect(isMarketClosed(new Date('2026-12-16T12:00:00Z'))).toBe(false); // mer
+  });
+  it('nel weekend la checklist dice NO con "mercato chiuso"', () => {
+    const v = verdict([true, true, true, true], { forbidden: null, closed: true, day: { tradesToday: 0, lossesToday: 0, pnlToday: 0, pnlWeek: 0, blocks: [], allowed: true } });
+    expect(v.kind).toBe('blocked');
+    if (v.kind === 'blocked') expect(v.reasons[0].key).toBe('block.marketClosed');
+  });
+});

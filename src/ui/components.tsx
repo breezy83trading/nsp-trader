@@ -151,7 +151,7 @@ export function Ring(props: { value: number; total: number; size?: number; label
   const k = props.total ? props.value / props.total : 0;
   const color = k >= 1 ? 'var(--green)' : k > 0 ? 'var(--gold)' : 'var(--border)';
   return (
-    <div class="ring-wrap" role="img" aria-label={props.ariaLabel}>
+    <div class="ring-wrap" role={props.ariaLabel ? 'img' : undefined} aria-label={props.ariaLabel || undefined} aria-hidden={props.ariaLabel ? undefined : true}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--border)" stroke-width={sw} />
         <circle

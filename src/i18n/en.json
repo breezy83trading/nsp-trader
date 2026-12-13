@@ -482,5 +482,21 @@
   "csv.note": "Note",
   "pwa.offlineReady": "Ready: the app now works without internet too",
   "pwa.newVersion": "A new version of the app is ready. Your data stays.",
-  "pwa.update": "Update"
+  "pwa.update": "Update",
+  "checklist.missing.one": "Answer the questions: 1 left",
+  "block.maxTrades.one": "You've already taken 1 trade today",
+  "journal.count.one": "1 trade",
+  "stats.lowSample.one": "Not much data: the numbers aren't reliable yet (1 trade of at least 20).",
+  "stats.tradesCount.one": "1 trade · {w} won · {l} lost",
+  "stats.dailyAria.one": "Result over 1 day: green for gains, red for losses",
+  "stats.groupLine.one": "1 trade · {w} winners",
+  "backup.exported.one": "Backup saved (1 trade)",
+  "backup.csvDone.one": "CSV saved (1 trade)",
+  "backup.dueDays.one": "Last backup 1 day ago. Make a new one.",
+  "checklist.timeClosed": "it's {time}, market closed",
+  "block.marketClosed": "Reopens Sunday at 23:00 (Rome time)",
+  "block.closedTitle": "Market closed",
+  "news.1.0.1.1": "Checklist: the ring stays visible at the top while you scroll; tap it to go back up",
+  "news.1.0.1.2": "On weekends (Friday 23:00 → Sunday 23:00, Rome time) the hours check says NO: market closed",
+  "news.1.0.1.3": "Fixed singular and plural texts (\"1 trade\")"
 }

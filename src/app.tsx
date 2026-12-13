@@ -10,7 +10,8 @@ import { SettingsScreen } from './features/settings/SettingsScreen';
 import { Placeholder } from './features/Placeholder';
 import { WhatsNew } from './features/settings/WhatsNew';
 import { LotsScreen } from './features/lots/LotsScreen';
-import { ChecklistScreen } from './features/checklist/ChecklistScreen';
+import { ChecklistScreen, miniScore } from './features/checklist/ChecklistScreen';
+import { Ring } from './ui/components';
 import { JournalScreen } from './features/journal/JournalScreen';
 import { StatsScreen } from './features/stats/StatsScreen';
 import { GuideScreen } from './features/guide/GuideScreen';
@@ -81,9 +82,26 @@ export function App() {
           <h1>{t(TITLE[r])}</h1>
         </div>
         {!isSub && (
-          <button class="icon-btn" aria-label={t('action.settings')} onClick={() => go('settings')}>
-            <Gear size={22} />
-          </button>
+          <div class="row" style="flex-wrap:nowrap;gap:8px">
+            {r === 'checklist' && miniScore.value && (
+              <button
+                class="mini-ring"
+                aria-label={t('checklist.scoreAria', { done: miniScore.value.done, total: miniScore.value.total })}
+                onClick={() => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}
+              >
+                <Ring
+                  value={miniScore.value.done}
+                  total={miniScore.value.total}
+                  size={44}
+                  ariaLabel=""
+                  label={<strong class="num" style="font-size:13px">{miniScore.value.done}/{miniScore.value.total}</strong>}
+                />
+              </button>
+            )}
+            <button class="icon-btn" aria-label={t('action.settings')} onClick={() => go('settings')}>
+              <Gear size={22} />
+            </button>
+          </div>
         )}
       </header>
 

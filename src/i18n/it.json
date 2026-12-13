@@ -26,7 +26,7 @@
   "common.comingSoonBody": "Questa sezione arriva nei prossimi passi.",
   "checklist.title": "Checklist",
   "checklist.score": "{done}/{total}",
-  "checklist.missing": "Rispondi alle domande: ne manca {n}",
+  "checklist.missing": "Rispondi alle domande: ne mancano {n}",
   "checklist.canEnter": "PUOI ENTRARE",
   "checklist.dontEnter": "NON ENTRARE",
   "checklist.calcLots": "Calcola lotti",
@@ -482,5 +482,14 @@
   "csv.note": "Nota",
   "pwa.offlineReady": "Pronta: l'app ora funziona anche senza internet",
   "pwa.newVersion": "È pronta una nuova versione dell'app. I tuoi dati restano.",
-  "pwa.update": "Aggiorna"
+  "pwa.update": "Aggiorna",
+  "checklist.missing.one": "Rispondi alle domande: ne manca 1",
+  "stats.dailyAria.one": "Risultato di 1 giorno: verde in guadagno, rosso in perdita",
+  "backup.dueDays.one": "Ultimo backup 1 giorno fa. Fanne uno nuovo.",
+  "checklist.timeClosed": "ora {time}, mercato chiuso",
+  "block.marketClosed": "Riapre domenica alle 23:00 (ora di Roma)",
+  "block.closedTitle": "Mercato chiuso",
+  "news.1.0.1.1": "Checklist: l'anello resta visibile in alto quando scorri; toccalo per tornare su",
+  "news.1.0.1.2": "Nel weekend (venerdì 23:00 → domenica 23:00, ora di Roma) l'orario risponde NO: mercato chiuso",
+  "news.1.0.1.3": "Testi corretti al singolare e al plurale (\"ne mancano 4\")"
 }

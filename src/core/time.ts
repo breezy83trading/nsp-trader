@@ -58,3 +58,14 @@ export function romeMinutes(date: Date): number {
   const p = romeParts(date);
   return p.hh * 60 + p.mm;
 }
+
+/** Mercato chiuso nel weekend: da venerdì 23:00 a domenica 23:00, ora di Roma. */
+export function isMarketClosed(date: Date): boolean {
+  const p = romeParts(date);
+  const dow = new Date(Date.UTC(p.y, p.m - 1, p.d)).getUTCDay(); // 0 = domenica
+  const min = p.hh * 60 + p.mm;
+  if (dow === 6) return true;
+  if (dow === 5) return min >= 23 * 60;
+  if (dow === 0) return min < 23 * 60;
+  return false;
+}

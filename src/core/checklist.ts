@@ -14,6 +14,8 @@ export type Answer = boolean | null;
 export interface AutoChecks {
   /** finestra vietata in cui cade l'ora attuale, oppure null */
   forbidden: TimeWindow | null;
+  /** weekend: mercato chiuso */
+  closed?: boolean;
   day: DayStatus;
 }
 
@@ -30,7 +32,7 @@ export type Verdict =
  * - tutte SÌ → "go"
  */
 export function verdict(answers: Answer[], auto: AutoChecks): Verdict {
-  const timeOk = auto.forbidden === null;
+  const timeOk = auto.forbidden === null && !auto.closed;
   const limitsOk = auto.day.allowed;
   const total = answers.length + 2;
   const done = answers.filter((a) => a === true).length + Number(timeOk) + Number(limitsOk);
@@ -38,7 +40,8 @@ export function verdict(answers: Answer[], auto: AutoChecks): Verdict {
 
   if (!timeOk || !limitsOk) {
     const reasons = [...auto.day.blocks];
-    if (!timeOk) reasons.unshift({ key: 'block.forbiddenTime', params: { start: auto.forbidden!.start, end: auto.forbidden!.end } });
+    if (auto.closed) reasons.unshift({ key: 'block.marketClosed' });
+    else if (auto.forbidden) reasons.unshift({ key: 'block.forbiddenTime', params: { start: auto.forbidden.start, end: auto.forbidden.end } });
     return { kind: 'blocked', done, total, reasons, noIndexes };
   }
   if (noIndexes.length) return { kind: 'no', done, total, noIndexes };
